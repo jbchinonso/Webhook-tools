@@ -116,6 +116,7 @@ func buildRouter(d *Deps) (*gin.Engine) {
 	router := gin.New()
 	router.Use(
 		middleware.RequestID(),
+		middleware.CORS(d.Cfg.HTTP.CORSAllowedOrigin),
 		middleware.Logger(d.Log),
 		middleware.Recovery(d.Log),
 	)

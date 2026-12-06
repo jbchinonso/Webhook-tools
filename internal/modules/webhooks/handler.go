@@ -51,6 +51,21 @@ func (h *Handler) ListEndpoints(c *gin.Context) {
 	response.OK(c, toEndpointResponses(endpoints))
 }
 
+func (h *Handler) GetEndpoint(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Fail(c, apperr.NewService("webhooks", apperr.KindValidation, "webhooks.invalid_endpoint_id", "invalid endpoint id", err))
+		return
+	}
+
+	e, err := h.svc.GetEndpoint(c.Request.Context(), id)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, toEndpointResponse(e))
+}
+
 func (h *Handler) ListEndpointEvents(c *gin.Context) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {

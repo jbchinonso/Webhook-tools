@@ -1,4 +1,4 @@
-.PHONY: run up down reset migrate-up migrate-down test tidy vet
+.PHONY: run up down reset migrate-up migrate-down test tidy vet web-install web-dev
 
 run:
 	go run ./cmd/api
@@ -29,3 +29,9 @@ vet:
 
 tidy:
 	go mod tidy
+
+web-install:
+	cd web && npm install
+
+web-dev:
+	cd web && npm run dev

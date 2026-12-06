@@ -20,6 +20,7 @@ func Init(router *gin.Engine, api *gin.RouterGroup, db *database.DB) {
 	{
 		webhooksGroup.POST("/endpoints", h.CreateEndpoint)
 		webhooksGroup.GET("/endpoints", h.ListEndpoints)
+		webhooksGroup.GET("/endpoints/:id", h.GetEndpoint)
 		webhooksGroup.GET("/endpoints/:id/events", h.ListEndpointEvents)
 		webhooksGroup.GET("/events/:id", h.GetEvent)
 	}

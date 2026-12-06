@@ -17,11 +17,12 @@ type Config struct {
 }
 
 type HTTPConfig struct {
-	Addr           string
-	ReadTimeout    time.Duration
-	WriteTimeout   time.Duration
-	IdleTimeout    time.Duration
-	RequestTimeout time.Duration
+	Addr              string
+	ReadTimeout       time.Duration
+	WriteTimeout      time.Duration
+	IdleTimeout       time.Duration
+	RequestTimeout    time.Duration
+	CORSAllowedOrigin string
 }
 
 type DBConfig struct {
@@ -43,11 +44,12 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		Env: getEnv("APP_ENV", "development"),
 		HTTP: HTTPConfig{
-			Addr:           getEnv("HTTP_ADDR", ":8080"),
-			ReadTimeout:    getDuration("HTTP_READ_TIMEOUT", 10*time.Second),
-			WriteTimeout:   getDuration("HTTP_WRITE_TIMEOUT", 15*time.Second),
-			IdleTimeout:    getDuration("HTTP_IDLE_TIMEOUT", 60*time.Second),
-			RequestTimeout: getDuration("HTTP_REQUEST_TIMEOUT", 30*time.Second),
+			Addr:              getEnv("HTTP_ADDR", ":8080"),
+			ReadTimeout:       getDuration("HTTP_READ_TIMEOUT", 10*time.Second),
+			WriteTimeout:      getDuration("HTTP_WRITE_TIMEOUT", 15*time.Second),
+			IdleTimeout:       getDuration("HTTP_IDLE_TIMEOUT", 60*time.Second),
+			RequestTimeout:    getDuration("HTTP_REQUEST_TIMEOUT", 30*time.Second),
+			CORSAllowedOrigin: getEnv("CORS_ALLOWED_ORIGIN", "http://localhost:5173"),
 		},
 		DB: DBConfig{
 			PrimaryDSN:      getEnv("DB_PRIMARY_DSN", ""),
