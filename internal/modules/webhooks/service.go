@@ -2,8 +2,11 @@ package webhooks
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"strings"
 
 	"github.com/google/uuid"
@@ -17,21 +20,44 @@ type Service struct {
 
 func NewService(repo Repository) *Service { return &Service{repo: repo} }
 
+// maxSlugAttempts bounds how many times CreateEndpoint will generate a fresh
+// slug and retry after a collision, before giving up.
+const maxSlugAttempts = 5
+
 func (s *Service) CreateEndpoint(ctx context.Context, in CreateEndpointInput) (*Endpoint, error) {
-	e := &Endpoint{
-		ID:     uuid.New(),
-		Name:   strings.TrimSpace(in.Name),
-		Slug:   strings.ToLower(strings.TrimSpace(in.Slug)),
-		Secret: in.Secret,
-		Status: EndpointStatusActive,
-	}
-	if err := s.repo.CreateEndpoint(ctx, e); err != nil {
+	for attempt := 0; attempt < maxSlugAttempts; attempt++ {
+		slug, err := generateSlug()
+		if err != nil {
+			return nil, apperr.NewService("webhooks", apperr.KindInternal, "webhooks.generate_slug_failed", "could not generate slug", err)
+		}
+
+		e := &Endpoint{
+			ID:     uuid.New(),
+			Name:   strings.TrimSpace(in.Name),
+			Slug:   slug,
+			Secret: in.Secret,
+			Status: EndpointStatusActive,
+		}
+		err = s.repo.CreateEndpoint(ctx, e)
+		if err == nil {
+			return e, nil
+		}
 		if isUniqueViolation(err) {
-			return nil, apperr.NewService("webhooks", apperr.KindConflict, "webhooks.slug_taken", "slug already in use", err)
+			continue // slug collided; generate a new one and try again
 		}
 		return nil, apperr.NewService("webhooks", apperr.KindInternal, "webhooks.create_endpoint_failed", "could not create endpoint", err)
 	}
-	return e, nil
+	return nil, apperr.NewService("webhooks", apperr.KindInternal, "webhooks.create_endpoint_failed", "could not generate a unique slug", nil)
+}
+
+// generateSlug returns a random, URL-safe, lowercase hex string used as the
+// endpoint's public path segment (see init.go's /hooks/:slug route).
+func generateSlug() (string, error) {
+	b := make([]byte, 8)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(b), nil
 }
 
 func (s *Service) ListEndpoints(ctx context.Context) ([]Endpoint, error) {
@@ -54,9 +80,13 @@ func (s *Service) GetEndpoint(ctx context.Context, id uuid.UUID) (*Endpoint, err
 }
 
 // Capture persists one inbound delivery against the endpoint identified by
-// slug. It does not verify the endpoint's secret against a signature, and it
-// does not forward the event anywhere — see the module-level TODO.
-func (s *Service) Capture(ctx context.Context, slug, method string, headers map[string][]string, body, sourceIP string) (*Event, error) {
+// slug. It does not forward the event anywhere — see the module-level TODO.
+//
+// When the endpoint has a Secret configured, the request must carry a valid
+// SignatureHeader (HMAC-SHA256 of the raw body, keyed by that secret) or the
+// delivery is rejected and nothing is stored. Endpoints without a Secret
+// accept any delivery unverified, same as before signature checks existed.
+func (s *Service) Capture(ctx context.Context, slug, method string, headers http.Header, body, sourceIP string) (*Event, error) {
 	endpoint, err := s.repo.FindEndpointBySlug(ctx, slug)
 	if err != nil {
 		if isNotFound(err) {
@@ -66,6 +96,10 @@ func (s *Service) Capture(ctx context.Context, slug, method string, headers map[
 	}
 	if endpoint.Status != EndpointStatusActive {
 		return nil, apperr.NewService("webhooks", apperr.KindForbidden, "webhooks.endpoint_disabled", "endpoint is disabled", nil)
+	}
+
+	if endpoint.Secret != "" && !verifySignature(endpoint.Secret, []byte(body), headers.Get(SignatureHeader)) {
+		return nil, apperr.NewService("webhooks", apperr.KindUnauthorized, "webhooks.invalid_signature", "invalid webhook signature", nil)
 	}
 
 	headerJSON, err := json.Marshal(headers)

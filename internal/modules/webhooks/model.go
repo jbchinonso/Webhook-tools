@@ -26,18 +26,14 @@ const (
 )
 
 // Event is one captured inbound delivery for an Endpoint.
-//
-// Forwarding a captured Event to a destination, and replaying it, is
-// deliberately out of scope for this skeleton — see the module-level
-// TODO in repository.go.
 type Event struct {
 	ID         uuid.UUID `gorm:"column:id;primaryKey;type:uuid"`
-	EndpointID uuid.UUID `gorm:"column:endpoint_id;type:uuid"`
+	EndpointID uuid.UUID `gorm:"column:endpoint_id;type:uuid;index"`
 	Method     string    `gorm:"column:method"`
 	Headers    []byte    `gorm:"column:headers;type:jsonb"`
 	Body       string    `gorm:"column:body"`
 	SourceIP   string    `gorm:"column:source_ip"`
-	ReceivedAt time.Time `gorm:"column:received_at"`
+	ReceivedAt time.Time `gorm:"column:received_at;index"`
 }
 
 func (Event) TableName() string { return "webhook_events" }

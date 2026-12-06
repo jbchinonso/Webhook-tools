@@ -18,15 +18,15 @@ type Handler struct {
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 
 func (h *Handler) CreateEndpoint(c *gin.Context) {
-	var in CreateEndpointInput
-	if err := c.ShouldBindJSON(&in); err != nil {
+	var input CreateEndpointInput
+	if err := c.ShouldBindJSON(&input); err != nil {
 		response.FailWithDetails(c,
 			apperr.NewService("webhooks", apperr.KindValidation, "validation.invalid_body", "invalid request body", err),
 			map[string]any{"_": []string{"malformed JSON"}},
 		)
 		return
 	}
-	if details := validation.Validate(&in); details != nil {
+	if details := validation.Validate(&input); details != nil {
 		response.FailWithDetails(c,
 			apperr.NewService("webhooks", apperr.KindValidation, "validation.failed", "validation failed", nil),
 			toAnyMap(details),
@@ -34,12 +34,12 @@ func (h *Handler) CreateEndpoint(c *gin.Context) {
 		return
 	}
 
-	e, err := h.svc.CreateEndpoint(c.Request.Context(), in)
+	endpoint, err := h.svc.CreateEndpoint(c.Request.Context(), input)
 	if err != nil {
 		response.Fail(c, err)
 		return
 	}
-	response.Created(c, toEndpointResponse(e))
+	response.Created(c, toEndpointResponse(endpoint))
 }
 
 func (h *Handler) ListEndpoints(c *gin.Context) {

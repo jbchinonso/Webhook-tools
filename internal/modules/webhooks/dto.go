@@ -5,10 +5,10 @@ import (
 	"time"
 )
 
-// CreateEndpointInput is the input to POST /webhooks/endpoints.
+// CreateEndpointInput is the input to POST /webhooks/endpoints. Slug is not
+// client-supplied — the service generates a unique one (see service.go).
 type CreateEndpointInput struct {
 	Name   string `json:"name"   validate:"required,min=2,max=120"`
-	Slug   string `json:"slug"   validate:"required,min=3,max=60,lowercase"`
 	Secret string `json:"secret" validate:"omitempty,min=16,max=200"`
 }
 
