@@ -12,8 +12,8 @@ Modular monolith that captures inbound webhooks. Each registered endpoint gets a
 ## Getting Started
 
 ```bash
-export DB_PRIMARY_DSN="postgres://postgres:postgres@localhost:5432/webhook?sslmode=disable"
-make up                # starts Postgres on :5432
+export DB_PRIMARY_DSN="postgres://postgres:postgres@localhost:5434/webhook?sslmode=disable"
+make up                # starts Postgres on :5434 (adjust if that's free on your machine)
 make migrate-up
 make run                # starts API on :8080
 ```

@@ -15,11 +15,11 @@ reset:
 
 migrate-up:
 	migrate -path migrations \
-		-database "postgres://postgres:postgres@localhost:5432/webhook?sslmode=disable" up
+		-database "postgres://postgres:postgres@localhost:5434/webhook?sslmode=disable" up
 
 migrate-down:
 	migrate -path migrations \
-		-database "postgres://postgres:postgres@localhost:5432/webhook?sslmode=disable" down 1
+		-database "postgres://postgres:postgres@localhost:5434/webhook?sslmode=disable" down 1
 
 test:
 	go test ./... -race -count=1

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -114,6 +115,7 @@ func (s *Service) Capture(ctx context.Context, slug, method string, headers http
 		Headers:    headerJSON,
 		Body:       body,
 		SourceIP:   sourceIP,
+		ReceivedAt: time.Now().UTC(),
 	}
 	if err := s.repo.CreateEvent(ctx, e); err != nil {
 		return nil, apperr.NewService("webhooks", apperr.KindInternal, "webhooks.capture_failed", "could not capture event", err)
