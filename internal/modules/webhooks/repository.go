@@ -1,10 +1,7 @@
-// Package webhooks owns the webhook_endpoints and webhook_events tables:
-// registering capture endpoints and persisting whatever gets sent to them.
-//
-// TODO(delivery): forwarding a captured Event to a destination, retrying
-// failed forwards, and replaying a past Event are not implemented yet.
-// That will land as its own module (webhook_destinations + delivery_attempts
-// tables) once this capture-and-store skeleton is in place.
+// Package webhooks owns the webhook_endpoints, webhook_events,
+// webhook_destinations, and delivery_attempts tables: registering capture
+// endpoints, persisting whatever gets sent to them, and forwarding captured
+// events on to each endpoint's destinations.
 package webhooks
 
 import (
@@ -27,6 +24,12 @@ type Repository interface {
 	CreateEvent(ctx context.Context, e *Event) error
 	ListEventsByEndpoint(ctx context.Context, endpointID uuid.UUID) ([]Event, error)
 	FindEventByID(ctx context.Context, id uuid.UUID) (*Event, error)
+
+	CreateDestination(ctx context.Context, d *Destination) error
+	ListDestinationsByEndpoint(ctx context.Context, endpointID uuid.UUID) ([]Destination, error)
+
+	CreateDeliveryAttempt(ctx context.Context, a *DeliveryAttempt) error
+	ListDeliveryAttemptsByEvent(ctx context.Context, eventID uuid.UUID) ([]DeliveryAttempt, error)
 }
 
 type repo struct {
@@ -104,4 +107,42 @@ func (r *repo) FindEventByID(ctx context.Context, id uuid.UUID) (*Event, error) 
 		return nil, apperr.NewRepo("Select", "webhook_events", err)
 	}
 	return &e, nil
+}
+
+func (r *repo) CreateDestination(ctx context.Context, d *Destination) error {
+	if err := r.db.WithContext(ctx).Create(d).Error; err != nil {
+		return apperr.NewRepo("Insert", "webhook_destinations", err)
+	}
+	return nil
+}
+
+func (r *repo) ListDestinationsByEndpoint(ctx context.Context, endpointID uuid.UUID) ([]Destination, error) {
+	var destinations []Destination
+	err := r.db.WithContext(ctx).
+		Where("endpoint_id = ?", endpointID).
+		Order("created_at DESC").
+		Find(&destinations).Error
+	if err != nil {
+		return nil, apperr.NewRepo("Select", "webhook_destinations", err)
+	}
+	return destinations, nil
+}
+
+func (r *repo) CreateDeliveryAttempt(ctx context.Context, a *DeliveryAttempt) error {
+	if err := r.db.WithContext(ctx).Create(a).Error; err != nil {
+		return apperr.NewRepo("Insert", "delivery_attempts", err)
+	}
+	return nil
+}
+
+func (r *repo) ListDeliveryAttemptsByEvent(ctx context.Context, eventID uuid.UUID) ([]DeliveryAttempt, error) {
+	var attempts []DeliveryAttempt
+	err := r.db.WithContext(ctx).
+		Where("event_id = ?", eventID).
+		Order("attempted_at DESC").
+		Find(&attempts).Error
+	if err != nil {
+		return nil, apperr.NewRepo("Select", "delivery_attempts", err)
+	}
+	return attempts, nil
 }

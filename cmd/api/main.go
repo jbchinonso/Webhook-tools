@@ -129,7 +129,7 @@ func buildRouter(d *Deps) (*gin.Engine) {
 	api.GET("/readyz", healthHandler.Readiness)
 
 	// ---- Webhooks ----
-	webhooks.Init(router, api, d.DB)
+	webhooks.Init(router, api, d.DB, d.Log)
 
 	return router
 }

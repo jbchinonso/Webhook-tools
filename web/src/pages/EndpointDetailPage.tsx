@@ -4,7 +4,7 @@ import { api, BASE_URL } from '../api/client';
 import { CopyButton } from '../components/CopyButton';
 import { computeSignature } from '../lib/signature';
 import { secretStorageKey } from './EndpointsPage';
-import type { EndpointResponse, EventResponse } from '../types';
+import type { DestinationResponse, EndpointResponse, EventResponse } from '../types';
 
 export function EndpointDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -12,6 +12,7 @@ export function EndpointDetailPage() {
 
   const [endpoint, setEndpoint] = useState<EndpointResponse | null>(null);
   const [events, setEvents] = useState<EventResponse[]>([]);
+  const [destinations, setDestinations] = useState<DestinationResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,17 +23,46 @@ export function EndpointDetailPage() {
   const [sendError, setSendError] = useState<string | null>(null);
   const [sendSuccess, setSendSuccess] = useState(false);
 
+  const [targetUrl, setTargetUrl] = useState('');
+  const [destinationSecret, setDestinationSecret] = useState('');
+  const [creatingDestination, setCreatingDestination] = useState(false);
+  const [destinationError, setDestinationError] = useState<string | null>(null);
+
   async function load() {
     setLoading(true);
     setError(null);
     try {
-      const [e, evs] = await Promise.all([api.getEndpoint(endpointId), api.listEndpointEvents(endpointId)]);
+      const [e, evs, dests] = await Promise.all([
+        api.getEndpoint(endpointId),
+        api.listEndpointEvents(endpointId),
+        api.listDestinations(endpointId),
+      ]);
       setEndpoint(e);
       setEvents(evs);
+      setDestinations(dests);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'failed to load endpoint');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleCreateDestination(e: React.FormEvent) {
+    e.preventDefault();
+    setCreatingDestination(true);
+    setDestinationError(null);
+    try {
+      await api.createDestination(endpointId, {
+        target_url: targetUrl,
+        secret: destinationSecret.trim() === '' ? undefined : destinationSecret,
+      });
+      setTargetUrl('');
+      setDestinationSecret('');
+      setDestinations(await api.listDestinations(endpointId));
+    } catch (err) {
+      setDestinationError(err instanceof Error ? err.message : 'failed to create destination');
+    } finally {
+      setCreatingDestination(false);
     }
   }
 
@@ -124,6 +154,49 @@ export function EndpointDetailPage() {
           </form>
         )}
       </div>
+
+      <h2 className="mt-8 text-sm font-medium text-gray-900">Destinations</h2>
+      <p className="mt-1 text-sm text-gray-500">
+        Every captured event is automatically forwarded to each active destination below.
+      </p>
+      {destinations.length === 0 ? (
+        <p className="mt-2 text-sm text-gray-500">No destinations yet.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-gray-200 rounded-lg border border-gray-200">
+          {destinations.map((d) => (
+            <li key={d.id} className="flex items-center justify-between px-4 py-3">
+              <code className="overflow-x-auto text-sm text-gray-800">{d.target_url}</code>
+              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">{d.status}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={handleCreateDestination} className="mt-4 flex flex-col gap-3 rounded-lg border border-gray-200 p-4">
+        <h3 className="text-sm font-medium text-gray-900">Add destination</h3>
+        <input
+          type="url"
+          required
+          placeholder="https://example.com/webhook-receiver"
+          value={targetUrl}
+          onChange={(e) => setTargetUrl(e.target.value)}
+          className="rounded border border-gray-300 px-3 py-2 text-sm"
+        />
+        <input
+          type="text"
+          placeholder="Secret (optional, min 16 chars — signs forwarded requests)"
+          value={destinationSecret}
+          onChange={(e) => setDestinationSecret(e.target.value)}
+          className="rounded border border-gray-300 px-3 py-2 text-sm"
+        />
+        {destinationError && <p className="text-sm text-red-600">{destinationError}</p>}
+        <button
+          type="submit"
+          disabled={creatingDestination}
+          className="self-start rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
+        >
+          {creatingDestination ? 'Adding…' : 'Add destination'}
+        </button>
+      </form>
 
       <h2 className="mt-8 text-sm font-medium text-gray-900">Captured events</h2>
       {events.length === 0 ? (

@@ -71,3 +71,71 @@ func toEventResponses(events []Event) []EventResponse {
 	}
 	return out
 }
+
+// CreateDestinationInput is the input to POST /webhooks/endpoints/:id/destinations.
+type CreateDestinationInput struct {
+	TargetURL string `json:"target_url" validate:"required,url"`
+	Secret    string `json:"secret"     validate:"omitempty,min=16,max=200"`
+}
+
+// DestinationResponse is the outward-facing shape of a Destination.
+type DestinationResponse struct {
+	ID         string    `json:"id"`
+	EndpointID string    `json:"endpoint_id"`
+	TargetURL  string    `json:"target_url"`
+	Status     string    `json:"status"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
+}
+
+func toDestinationResponse(d *Destination) DestinationResponse {
+	return DestinationResponse{
+		ID:         d.ID.String(),
+		EndpointID: d.EndpointID.String(),
+		TargetURL:  d.TargetURL,
+		Status:     d.Status,
+		CreatedAt:  d.CreatedAt,
+		UpdatedAt:  d.UpdatedAt,
+	}
+}
+
+func toDestinationResponses(destinations []Destination) []DestinationResponse {
+	out := make([]DestinationResponse, len(destinations))
+	for i, d := range destinations {
+		out[i] = toDestinationResponse(&d)
+	}
+	return out
+}
+
+// DeliveryAttemptResponse is the outward-facing shape of a DeliveryAttempt.
+type DeliveryAttemptResponse struct {
+	ID             string    `json:"id"`
+	EventID        string    `json:"event_id"`
+	DestinationID  string    `json:"destination_id"`
+	AttemptNumber  int       `json:"attempt_number"`
+	Status         string    `json:"status"`
+	ResponseStatus *int      `json:"response_status,omitempty"`
+	Error          string    `json:"error,omitempty"`
+	AttemptedAt    time.Time `json:"attempted_at"`
+}
+
+func toDeliveryAttemptResponse(a *DeliveryAttempt) DeliveryAttemptResponse {
+	return DeliveryAttemptResponse{
+		ID:             a.ID.String(),
+		EventID:        a.EventID.String(),
+		DestinationID:  a.DestinationID.String(),
+		AttemptNumber:  a.AttemptNumber,
+		Status:         a.Status,
+		ResponseStatus: a.ResponseStatus,
+		Error:          a.Error,
+		AttemptedAt:    a.AttemptedAt,
+	}
+}
+
+func toDeliveryAttemptResponses(attempts []DeliveryAttempt) []DeliveryAttemptResponse {
+	out := make([]DeliveryAttemptResponse, len(attempts))
+	for i, a := range attempts {
+		out[i] = toDeliveryAttemptResponse(&a)
+	}
+	return out
+}

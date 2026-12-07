@@ -29,6 +29,31 @@ export interface CreateEndpointInput {
   secret?: string;
 }
 
+export interface DestinationResponse {
+  id: string;
+  endpoint_id: string;
+  target_url: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateDestinationInput {
+  target_url: string;
+  secret?: string;
+}
+
+export interface DeliveryAttemptResponse {
+  id: string;
+  event_id: string;
+  destination_id: string;
+  attempt_number: number;
+  status: string;
+  response_status?: number;
+  error?: string;
+  attempted_at: string;
+}
+
 export class ApiError extends Error {
   code: string;
   details?: Record<string, unknown>;

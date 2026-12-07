@@ -86,6 +86,52 @@ func (h *Handler) ListEndpointEvents(c *gin.Context) {
 	response.OK(c, toEventResponses(events))
 }
 
+func (h *Handler) CreateDestination(c *gin.Context) {
+	endpointID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Fail(c, apperr.NewService("webhooks", apperr.KindValidation, "webhooks.invalid_endpoint_id", "invalid endpoint id", err))
+		return
+	}
+
+	var input CreateDestinationInput
+	if err := c.ShouldBindJSON(&input); err != nil {
+		response.FailWithDetails(c,
+			apperr.NewService("webhooks", apperr.KindValidation, "validation.invalid_body", "invalid request body", err),
+			map[string]any{"_": []string{"malformed JSON"}},
+		)
+		return
+	}
+	if details := validation.Validate(&input); details != nil {
+		response.FailWithDetails(c,
+			apperr.NewService("webhooks", apperr.KindValidation, "validation.failed", "validation failed", nil),
+			toAnyMap(details),
+		)
+		return
+	}
+
+	d, err := h.svc.CreateDestination(c.Request.Context(), endpointID, input)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.Created(c, toDestinationResponse(d))
+}
+
+func (h *Handler) ListDestinations(c *gin.Context) {
+	endpointID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Fail(c, apperr.NewService("webhooks", apperr.KindValidation, "webhooks.invalid_endpoint_id", "invalid endpoint id", err))
+		return
+	}
+
+	destinations, err := h.svc.ListDestinations(c.Request.Context(), endpointID)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, toDestinationResponses(destinations))
+}
+
 func (h *Handler) GetEvent(c *gin.Context) {
 	id, err := uuid.Parse(c.Param("id"))
 	if err != nil {
@@ -99,6 +145,36 @@ func (h *Handler) GetEvent(c *gin.Context) {
 		return
 	}
 	response.OK(c, toEventResponse(e))
+}
+
+func (h *Handler) ReplayEvent(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Fail(c, apperr.NewService("webhooks", apperr.KindValidation, "webhooks.invalid_event_id", "invalid event id", err))
+		return
+	}
+
+	e, err := h.svc.ReplayEvent(c.Request.Context(), id)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.Created(c, toEventResponse(e))
+}
+
+func (h *Handler) ListEventDeliveries(c *gin.Context) {
+	eventID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Fail(c, apperr.NewService("webhooks", apperr.KindValidation, "webhooks.invalid_event_id", "invalid event id", err))
+		return
+	}
+
+	attempts, err := h.svc.ListDeliveries(c.Request.Context(), eventID)
+	if err != nil {
+		response.Fail(c, err)
+		return
+	}
+	response.OK(c, toDeliveryAttemptResponses(attempts))
 }
 
 // Capture is the public inbound route third-party systems send webhooks to.

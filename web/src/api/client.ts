@@ -1,4 +1,13 @@
-import { ApiError, type CreateEndpointInput, type EndpointResponse, type Envelope, type EventResponse } from '../types';
+import {
+  ApiError,
+  type CreateDestinationInput,
+  type CreateEndpointInput,
+  type DeliveryAttemptResponse,
+  type DestinationResponse,
+  type EndpointResponse,
+  type Envelope,
+  type EventResponse,
+} from '../types';
 
 const BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
 
@@ -40,6 +49,21 @@ export const api = {
     request<EventResponse[]>(`/api/v1/webhooks/endpoints/${endpointId}/events`),
 
   getEvent: (id: string) => request<EventResponse>(`/api/v1/webhooks/events/${id}`),
+
+  replayEvent: (id: string) =>
+    request<EventResponse>(`/api/v1/webhooks/events/${id}/replay`, { method: 'POST' }),
+
+  createDestination: (endpointId: string, input: CreateDestinationInput) =>
+    request<DestinationResponse>(`/api/v1/webhooks/endpoints/${endpointId}/destinations`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+
+  listDestinations: (endpointId: string) =>
+    request<DestinationResponse[]>(`/api/v1/webhooks/endpoints/${endpointId}/destinations`),
+
+  listEventDeliveries: (eventId: string) =>
+    request<DeliveryAttemptResponse[]>(`/api/v1/webhooks/events/${eventId}/deliveries`),
 
   // Sends a test delivery straight at the capture URL (unversioned, not
   // under /api/v1). Success is a bare 204 with no body — do not try to
