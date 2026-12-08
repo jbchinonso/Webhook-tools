@@ -9,6 +9,7 @@ export interface EndpointResponse {
   name: string;
   slug: string;
   status: string;
+  owner_id?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -52,6 +53,29 @@ export interface DeliveryAttemptResponse {
   response_status?: number;
   error?: string;
   attempted_at: string;
+}
+
+export interface UserResponse {
+  id: string;
+  email: string;
+  created_at: string;
+}
+
+export interface TokenResponse {
+  access_token: string;
+  token_type: string;
+  expires_at: string;
+  user: UserResponse;
+}
+
+export interface RegisterInput {
+  email: string;
+  password: string;
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
 }
 
 export class ApiError extends Error {

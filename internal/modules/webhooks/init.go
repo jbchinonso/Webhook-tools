@@ -5,7 +5,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"gateway/webhook/internal/commons/jwt"
 	"gateway/webhook/internal/database"
+	"gateway/webhook/internal/modules/auth"
 )
 
 // Init wires both route surfaces for this module:
@@ -13,15 +15,20 @@ import (
 //   - public capture, unversioned on the bare engine (router) — capture URLs
 //     are handed to third-party systems and must stay stable regardless of
 //     API version.
-func Init(router *gin.Engine, api *gin.RouterGroup, db *database.DB, log *slog.Logger) {
+func Init(router *gin.Engine, api *gin.RouterGroup, db *database.DB, log *slog.Logger, issuer *jwt.Issuer) {
 	repo := NewRepository(db.Primary)
 	svc := NewService(repo, log)
 	h := NewHandler(svc)
 
-	webhooksGroup := api.Group("/webhooks")
+	// OptionalAuth at the group level: every management route gets a user
+	// ID in context *if* a valid token is present, but nothing is blocked
+	// by default — CreateEndpoint relies on this to tag an owner only when
+	// logged in. ListEndpoints stacks RequireAuth on top of that, since
+	// listing is the one route that must be logged in (see handler.go).
+	webhooksGroup := api.Group("/webhooks", auth.OptionalAuth(issuer))
 	{
 		webhooksGroup.POST("/endpoints", h.CreateEndpoint)
-		webhooksGroup.GET("/endpoints", h.ListEndpoints)
+		webhooksGroup.GET("/endpoints", auth.RequireAuth(issuer), h.ListEndpoints)
 		webhooksGroup.GET("/endpoints/:id", h.GetEndpoint)
 		webhooksGroup.GET("/endpoints/:id/events", h.ListEndpointEvents)
 		webhooksGroup.POST("/endpoints/:id/destinations", h.CreateDestination)

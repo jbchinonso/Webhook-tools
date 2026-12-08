@@ -14,6 +14,7 @@ type Config struct {
 	HTTP HTTPConfig
 	DB   DBConfig
 	Log  LogConfig
+	Auth AuthConfig
 }
 
 type HTTPConfig struct {
@@ -36,6 +37,12 @@ type DBConfig struct {
 type LogConfig struct {
 	Level  string
 	Format string
+}
+
+type AuthConfig struct {
+	JWTSecret      string
+	JWTIssuer      string
+	AccessTokenTTL time.Duration
 }
 
 func Load() (*Config, error) {
@@ -62,10 +69,22 @@ func Load() (*Config, error) {
 			Level:  getEnv("LOG_LEVEL", "info"),
 			Format: getEnv("LOG_FORMAT", "json"),
 		},
+		Auth: AuthConfig{
+			JWTSecret:      getEnv("JWT_SECRET", ""),
+			JWTIssuer:      getEnv("JWT_ISSUER", "webhook"),
+			AccessTokenTTL: getDuration("JWT_ACCESS_TTL", 24*time.Hour),
+		},
 	}
 
 	if cfg.DB.PrimaryDSN == "" {
 		return nil, fmt.Errorf("config: DB_PRIMARY_DSN is required")
+	}
+
+	if cfg.Auth.JWTSecret == "" {
+		return nil, fmt.Errorf("config: JWT_SECRET is required")
+	}
+	if len(cfg.Auth.JWTSecret) < 32 {
+		return nil, fmt.Errorf("config: JWT_SECRET must be at least 32 characters")
 	}
 
 	return cfg, nil

@@ -17,7 +17,7 @@ func CORS(allowedOrigin string) gin.HandlerFunc {
 			c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
 			c.Writer.Header().Set("Vary", "Origin")
 			c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-			c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-Webhook-Signature")
+			c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-Webhook-Signature, Authorization")
 		}
 
 		if c.Request.Method == http.MethodOptions {

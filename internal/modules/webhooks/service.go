@@ -30,7 +30,7 @@ func NewService(repo Repository, log *slog.Logger) *Service {
 // slug and retry after a collision, before giving up.
 const maxSlugAttempts = 5
 
-func (s *Service) CreateEndpoint(ctx context.Context, in CreateEndpointInput) (*Endpoint, error) {
+func (s *Service) CreateEndpoint(ctx context.Context, in CreateEndpointInput, ownerID *uuid.UUID) (*Endpoint, error) {
 	for attempt := 0; attempt < maxSlugAttempts; attempt++ {
 		slug, err := generateSlug()
 		if err != nil {
@@ -38,11 +38,12 @@ func (s *Service) CreateEndpoint(ctx context.Context, in CreateEndpointInput) (*
 		}
 
 		e := &Endpoint{
-			ID:     uuid.New(),
-			Name:   strings.TrimSpace(in.Name),
-			Slug:   slug,
-			Secret: in.Secret,
-			Status: EndpointStatusActive,
+			ID:      uuid.New(),
+			Name:    strings.TrimSpace(in.Name),
+			Slug:    slug,
+			Secret:  in.Secret,
+			Status:  EndpointStatusActive,
+			OwnerID: ownerID,
 		}
 		err = s.repo.CreateEndpoint(ctx, e)
 		if err == nil {
@@ -66,8 +67,8 @@ func generateSlug() (string, error) {
 	return hex.EncodeToString(b), nil
 }
 
-func (s *Service) ListEndpoints(ctx context.Context) ([]Endpoint, error) {
-	endpoints, err := s.repo.ListEndpoints(ctx)
+func (s *Service) ListEndpoints(ctx context.Context, ownerID uuid.UUID) ([]Endpoint, error) {
+	endpoints, err := s.repo.ListEndpointsByOwner(ctx, ownerID)
 	if err != nil {
 		return nil, apperr.NewService("webhooks", apperr.KindInternal, "webhooks.list_endpoints_failed", "could not list endpoints", err)
 	}

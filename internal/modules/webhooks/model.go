@@ -9,13 +9,14 @@ import (
 // Endpoint is a capture point that a third-party system sends webhooks to,
 // reached at a stable public path keyed by Slug (see init.go).
 type Endpoint struct {
-	ID        uuid.UUID `gorm:"column:id;primaryKey;type:uuid"`
-	Name      string    `gorm:"column:name"`
-	Slug      string    `gorm:"column:slug"`
-	Secret    string    `gorm:"column:secret"`
-	Status    string    `gorm:"column:status"`
-	CreatedAt time.Time `gorm:"column:created_at"`
-	UpdatedAt time.Time `gorm:"column:updated_at"`
+	ID        uuid.UUID  `gorm:"column:id;primaryKey;type:uuid"`
+	Name      string     `gorm:"column:name"`
+	Slug      string     `gorm:"column:slug"`
+	Secret    string     `gorm:"column:secret"`
+	Status    string     `gorm:"column:status"`
+	OwnerID   *uuid.UUID `gorm:"column:owner_id;type:uuid"`
+	CreatedAt time.Time  `gorm:"column:created_at"`
+	UpdatedAt time.Time  `gorm:"column:updated_at"`
 }
 
 func (Endpoint) TableName() string { return "webhook_endpoints" }

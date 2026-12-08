@@ -18,12 +18,13 @@ type EndpointResponse struct {
 	Name      string    `json:"name"`
 	Slug      string    `json:"slug"`
 	Status    string    `json:"status"`
+	OwnerID   *string   `json:"owner_id,omitempty"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
 func toEndpointResponse(e *Endpoint) EndpointResponse {
-	return EndpointResponse{
+	resp := EndpointResponse{
 		ID:        e.ID.String(),
 		Name:      e.Name,
 		Slug:      e.Slug,
@@ -31,6 +32,11 @@ func toEndpointResponse(e *Endpoint) EndpointResponse {
 		CreatedAt: e.CreatedAt,
 		UpdatedAt: e.UpdatedAt,
 	}
+	if e.OwnerID != nil {
+		ownerID := e.OwnerID.String()
+		resp.OwnerID = &ownerID
+	}
+	return resp
 }
 
 func toEndpointResponses(endpoints []Endpoint) []EndpointResponse {

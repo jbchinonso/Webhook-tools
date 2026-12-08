@@ -1,3 +1,4 @@
+import { loadStoredAuth } from '../authStorage';
 import {
   ApiError,
   type CreateDestinationInput,
@@ -7,14 +8,23 @@ import {
   type EndpointResponse,
   type Envelope,
   type EventResponse,
+  type LoginInput,
+  type RegisterInput,
+  type TokenResponse,
+  type UserResponse,
 } from '../types';
 
 const BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = loadStoredAuth()?.token;
   const res = await fetch(`${BASE_URL}${path}`, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init?.headers ?? {}),
+    },
   });
 
   if (res.status === 204) {
@@ -35,6 +45,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  register: (input: RegisterInput) =>
+    request<TokenResponse>('/api/v1/auth/register', { method: 'POST', body: JSON.stringify(input) }),
+
+  login: (input: LoginInput) =>
+    request<TokenResponse>('/api/v1/auth/login', { method: 'POST', body: JSON.stringify(input) }),
+
+  logout: () => request<void>('/api/v1/auth/logout', { method: 'POST' }),
+
+  me: () => request<UserResponse>('/api/v1/auth/me'),
+
   listEndpoints: () => request<EndpointResponse[]>('/api/v1/webhooks/endpoints'),
 
   createEndpoint: (input: CreateEndpointInput) =>

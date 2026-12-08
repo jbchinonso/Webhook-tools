@@ -17,7 +17,7 @@ import (
 // Repository is the port. The service only sees this interface.
 type Repository interface {
 	CreateEndpoint(ctx context.Context, e *Endpoint) error
-	ListEndpoints(ctx context.Context) ([]Endpoint, error)
+	ListEndpointsByOwner(ctx context.Context, ownerID uuid.UUID) ([]Endpoint, error)
 	FindEndpointByID(ctx context.Context, id uuid.UUID) (*Endpoint, error)
 	FindEndpointBySlug(ctx context.Context, slug string) (*Endpoint, error)
 
@@ -46,9 +46,13 @@ func (r *repo) CreateEndpoint(ctx context.Context, e *Endpoint) error {
 	return nil
 }
 
-func (r *repo) ListEndpoints(ctx context.Context) ([]Endpoint, error) {
+func (r *repo) ListEndpointsByOwner(ctx context.Context, ownerID uuid.UUID) ([]Endpoint, error) {
 	var endpoints []Endpoint
-	if err := r.db.WithContext(ctx).Order("created_at DESC").Find(&endpoints).Error; err != nil {
+	err := r.db.WithContext(ctx).
+		Where("owner_id = ?", ownerID).
+		Order("created_at DESC").
+		Find(&endpoints).Error
+	if err != nil {
 		return nil, apperr.NewRepo("Select", "webhook_endpoints", err)
 	}
 	return endpoints, nil

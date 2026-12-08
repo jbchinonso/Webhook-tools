@@ -13,12 +13,13 @@ Modular monolith that captures inbound webhooks. Each registered endpoint gets a
 
 ```bash
 export DB_PRIMARY_DSN="postgres://postgres:postgres@localhost:5434/webhook?sslmode=disable"
+export JWT_SECRET="$(openssl rand -hex 32)"
 make up                # starts Postgres on :5434 (adjust if that's free on your machine)
 make migrate-up
 make run                # starts API on :8080
 ```
 
-`DB_PRIMARY_DSN` is the only required setting; see `internal/config/config.go` for the rest (all optional, with defaults). Instead of `export`, you can put the same variables in a local `.env` file — it's loaded automatically on startup and gitignored.
+`DB_PRIMARY_DSN` and `JWT_SECRET` (≥32 chars) are the only required settings; see `internal/config/config.go` for the rest (all optional, with defaults). Instead of `export`, you can put the same variables in a local `.env` file — it's loaded automatically on startup and gitignored.
 
 ## Frontend
 

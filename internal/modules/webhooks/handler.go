@@ -9,6 +9,7 @@ import (
 	apperr "gateway/webhook/internal/commons/errors"
 	"gateway/webhook/internal/commons/response"
 	"gateway/webhook/internal/commons/validation"
+	"gateway/webhook/internal/modules/auth"
 )
 
 type Handler struct {
@@ -34,7 +35,12 @@ func (h *Handler) CreateEndpoint(c *gin.Context) {
 		return
 	}
 
-	endpoint, err := h.svc.CreateEndpoint(c.Request.Context(), input)
+	var ownerID *uuid.UUID
+	if userID, ok := auth.CurrentUserID(c); ok {
+		ownerID = &userID
+	}
+
+	endpoint, err := h.svc.CreateEndpoint(c.Request.Context(), input, ownerID)
 	if err != nil {
 		response.Fail(c, err)
 		return
@@ -42,8 +48,11 @@ func (h *Handler) CreateEndpoint(c *gin.Context) {
 	response.Created(c, toEndpointResponse(endpoint))
 }
 
+// ListEndpoints always lists the caller's own endpoints — the route sits
+// behind auth.RequireAuth (see init.go), so a user ID is guaranteed present.
 func (h *Handler) ListEndpoints(c *gin.Context) {
-	endpoints, err := h.svc.ListEndpoints(c.Request.Context())
+	userID, _ := auth.CurrentUserID(c)
+	endpoints, err := h.svc.ListEndpoints(c.Request.Context(), userID)
 	if err != nil {
 		response.Fail(c, err)
 		return

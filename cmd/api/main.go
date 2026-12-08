@@ -12,11 +12,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"gateway/webhook/internal/commons/jwt"
 	"gateway/webhook/internal/commons/logger"
 	"gateway/webhook/internal/config"
 	"gateway/webhook/internal/database"
 	"gateway/webhook/internal/middleware"
+	"gateway/webhook/internal/modules/auth"
 	"gateway/webhook/internal/modules/health"
+	"gateway/webhook/internal/modules/users"
 	"gateway/webhook/internal/modules/webhooks"
 )
 
@@ -24,9 +27,10 @@ import (
 // needs lives here; modules receive what they need explicitly via their own
 // Init functions.
 type Deps struct {
-	Log *slog.Logger
-	DB  *database.DB
-	Cfg *config.Config
+	Log    *slog.Logger
+	DB     *database.DB
+	Cfg    *config.Config
+	Issuer *jwt.Issuer
 }
 
 func main() {
@@ -57,9 +61,10 @@ func run() error {
 	}()
 
 	deps := &Deps{
-		Log: log,
-		DB:  db,
-		Cfg: cfg,
+		Log:    log,
+		DB:     db,
+		Cfg:    cfg,
+		Issuer: jwt.NewIssuer(cfg.Auth.JWTSecret, cfg.Auth.JWTIssuer, cfg.Auth.AccessTokenTTL),
 	}
 
 	if cfg.Env == "production" {
@@ -128,8 +133,12 @@ func buildRouter(d *Deps) (*gin.Engine) {
 	api.GET("/healthz", healthHandler.Liveness)
 	api.GET("/readyz", healthHandler.Readiness)
 
+	// ---- Auth ----
+	usersRepo := users.NewRepository(d.DB.Primary)
+	auth.Init(api, usersRepo, d.Issuer)
+
 	// ---- Webhooks ----
-	webhooks.Init(router, api, d.DB, d.Log)
+	webhooks.Init(router, api, d.DB, d.Log, d.Issuer)
 
 	return router
 }
