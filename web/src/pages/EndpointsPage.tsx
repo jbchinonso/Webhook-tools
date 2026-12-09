@@ -1,7 +1,13 @@
+import { Inbox, Link as LinkIcon, LogIn, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../auth';
 import { api } from '../api/client';
+import { useAuth } from '../auth';
+import { Badge, toneForStatus } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { EmptyState } from '../components/ui/EmptyState';
+import { Input, Label } from '../components/ui/Input';
 import type { EndpointResponse } from '../types';
 
 function secretStorageKey(endpointId: string) {
@@ -64,72 +70,88 @@ export function EndpointsPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="text-2xl font-semibold text-gray-900">Webhook Endpoints</h1>
-      <p className="mt-1 text-sm text-gray-500">
+      <h1 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">
+        Webhook Endpoints
+      </h1>
+      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
         Create an endpoint to get a capture URL, then point a third-party system at it — no account needed.
         Save the link: without logging in, you won't be able to find it again from a list.
       </p>
 
-      <form onSubmit={handleCreate} className="mt-6 flex flex-col gap-3 rounded-lg border border-gray-200 p-4">
-        <h2 className="text-sm font-medium text-gray-900">New endpoint</h2>
-        <input
-          type="text"
-          required
-          placeholder="Name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="rounded border border-gray-300 px-3 py-2 text-sm"
-        />
-        <input
-          type="text"
-          placeholder="Secret (optional, min 16 chars — enables signature verification)"
-          value={secret}
-          onChange={(e) => setSecret(e.target.value)}
-          className="rounded border border-gray-300 px-3 py-2 text-sm"
-        />
-        {createError && <p className="text-sm text-red-600">{createError}</p>}
-        <button
-          type="submit"
-          disabled={creating}
-          className="self-start rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
-        >
-          {creating ? 'Creating…' : 'Create endpoint'}
-        </button>
-      </form>
+      <Card className="mt-6 p-5">
+        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">New endpoint</h2>
+        <form onSubmit={handleCreate} className="mt-3 flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="endpoint-name">Name</Label>
+            <Input
+              id="endpoint-name"
+              type="text"
+              required
+              placeholder="e.g. Stripe webhooks"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="endpoint-secret">Secret (optional)</Label>
+            <Input
+              id="endpoint-secret"
+              type="text"
+              placeholder="Min 16 characters — enables signature verification"
+              value={secret}
+              onChange={(e) => setSecret(e.target.value)}
+            />
+          </div>
+          {createError && <p className="text-sm text-red-600 dark:text-red-400">{createError}</p>}
+          <Button type="submit" disabled={creating} icon={<Plus size={16} />} className="self-start">
+            {creating ? 'Creating…' : 'Create endpoint'}
+          </Button>
+        </form>
+      </Card>
 
       <div className="mt-8">
-        <h2 className="text-sm font-medium text-gray-900">Your endpoints</h2>
+        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Your endpoints</h2>
         {!user ? (
-          <p className="mt-2 text-sm text-gray-500">
-            <Link to="/login" className="text-gray-900 hover:underline">
-              Log in
-            </Link>{' '}
-            to see the endpoints you've created.
-          </p>
+          <div className="mt-3">
+            <EmptyState
+              icon={<LogIn size={28} />}
+              title="Log in to see your endpoints"
+              description="Endpoints you create while logged out can still be used — just not listed here."
+            />
+            <Link to="/login">
+              <Button variant="secondary" className="mt-3">
+                Log in
+              </Button>
+            </Link>
+          </div>
         ) : (
-          <>
-            {loading && <p className="mt-2 text-sm text-gray-500">Loading…</p>}
-            {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+          <div className="mt-3">
+            {loading && <p className="text-sm text-gray-500 dark:text-gray-400">Loading…</p>}
+            {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
             {!loading && !error && endpoints.length === 0 && (
-              <p className="mt-2 text-sm text-gray-500">No endpoints yet.</p>
+              <EmptyState icon={<Inbox size={28} />} title="No endpoints yet" description="Create one above to get started." />
             )}
-            <ul className="mt-2 divide-y divide-gray-200 rounded-lg border border-gray-200">
-              {endpoints.map((e) => (
-                <li key={e.id}>
+            {endpoints.length > 0 && (
+              <Card className="divide-y divide-gray-200 dark:divide-gray-800">
+                {endpoints.map((e) => (
                   <Link
+                    key={e.id}
                     to={`/endpoints/${e.id}`}
-                    className="flex items-center justify-between px-4 py-3 hover:bg-gray-50"
+                    className="flex items-center justify-between px-4 py-3 first:rounded-t-xl last:rounded-b-xl hover:bg-gray-50 dark:hover:bg-gray-800/60"
                   >
                     <div>
-                      <p className="text-sm font-medium text-gray-900">{e.name}</p>
-                      <p className="text-xs text-gray-500">/hooks/{e.slug}</p>
+                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{e.name}</p>
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                        <LinkIcon size={12} />
+                        /hooks/{e.slug}
+                      </p>
                     </div>
-                    <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">{e.status}</span>
+                    <Badge tone={toneForStatus(e.status)}>{e.status}</Badge>
                   </Link>
-                </li>
-              ))}
-            </ul>
-          </>
+                ))}
+              </Card>
+            )}
+          </div>
         )}
       </div>
     </div>

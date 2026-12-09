@@ -20,10 +20,23 @@ type Service struct {
 	repo       Repository
 	log        *slog.Logger
 	httpClient *http.Client
+	broker     *eventBroker
 }
 
 func NewService(repo Repository, log *slog.Logger) *Service {
-	return &Service{repo: repo, log: log, httpClient: &http.Client{Timeout: 10 * time.Second}}
+	return &Service{
+		repo:       repo,
+		log:        log,
+		httpClient: &http.Client{Timeout: 10 * time.Second},
+		broker:     newEventBroker(),
+	}
+}
+
+// SubscribeEvents registers a live listener for events captured against
+// endpointID — the backing call for the SSE stream in handler.go. Callers
+// must invoke the returned unsubscribe func exactly once (defer it).
+func (s *Service) SubscribeEvents(endpointID uuid.UUID) (<-chan Event, func()) {
+	return s.broker.subscribe(endpointID)
 }
 
 // maxSlugAttempts bounds how many times CreateEndpoint will generate a fresh
@@ -129,6 +142,7 @@ func (s *Service) Capture(ctx context.Context, slug, method string, headers http
 		return nil, apperr.NewService("webhooks", apperr.KindInternal, "webhooks.capture_failed", "could not capture event", err)
 	}
 	s.forwardAsync(endpoint.ID, e)
+	s.broker.publish(endpoint.ID, *e)
 	return e, nil
 }
 
@@ -194,6 +208,7 @@ func (s *Service) ReplayEvent(ctx context.Context, id uuid.UUID) (*Event, error)
 		return nil, apperr.NewService("webhooks", apperr.KindInternal, "webhooks.replay_failed", "could not replay event", err)
 	}
 	s.forwardAsync(endpoint.ID, e)
+	s.broker.publish(endpoint.ID, *e)
 	return e, nil
 }
 

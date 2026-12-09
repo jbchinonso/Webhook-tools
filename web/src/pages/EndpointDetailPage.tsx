@@ -1,7 +1,13 @@
+import { ArrowLeft, Inbox, Plus, Radio, Send, Target } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, BASE_URL } from '../api/client';
 import { CopyButton } from '../components/CopyButton';
+import { Badge, toneForStatus } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { EmptyState } from '../components/ui/EmptyState';
+import { Input, Label, Textarea } from '../components/ui/Input';
 import { computeSignature } from '../lib/signature';
 import { secretStorageKey } from './EndpointsPage';
 import type { DestinationResponse, EndpointResponse, EventResponse } from '../types';
@@ -72,6 +78,18 @@ export function EndpointDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [endpointId]);
 
+  // Listens for newly captured events as they happen, on top of the
+  // one-time historical fetch above. The dedupe-by-id guard covers the
+  // small race between that fetch and this stream connecting.
+  useEffect(() => {
+    const source = new EventSource(`${BASE_URL}/api/v1/webhooks/endpoints/${endpointId}/events/stream`);
+    source.onmessage = (e) => {
+      const newEvent: EventResponse = JSON.parse(e.data);
+      setEvents((prev) => (prev.some((ev) => ev.id === newEvent.id) ? prev : [newEvent, ...prev]));
+    };
+    return () => source.close();
+  }, [endpointId]);
+
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
     setSending(true);
@@ -90,133 +108,156 @@ export function EndpointDetailPage() {
     }
   }
 
-  if (loading) return <div className="mx-auto max-w-3xl px-4 py-10 text-sm text-gray-500">Loading…</div>;
+  if (loading) {
+    return <div className="mx-auto max-w-3xl px-4 py-10 text-sm text-gray-500 dark:text-gray-400">Loading…</div>;
+  }
   if (error || !endpoint) {
-    return <div className="mx-auto max-w-3xl px-4 py-10 text-sm text-red-600">{error ?? 'not found'}</div>;
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-10 text-sm text-red-600 dark:text-red-400">
+        {error ?? 'not found'}
+      </div>
+    );
   }
 
   const captureUrl = `${BASE_URL}/hooks/${endpoint.slug}`;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <Link to="/" className="text-sm text-gray-500 hover:underline">
-        ← All endpoints
+      <Link
+        to="/"
+        className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"
+      >
+        <ArrowLeft size={14} />
+        All endpoints
       </Link>
 
-      <div className="mt-2 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900">{endpoint.name}</h1>
-        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">{endpoint.status}</span>
+      <div className="mt-3 flex items-center justify-between">
+        <h1 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">{endpoint.name}</h1>
+        <Badge tone={toneForStatus(endpoint.status)}>{endpoint.status}</Badge>
       </div>
 
-      <div className="mt-4 flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
-        <code className="flex-1 overflow-x-auto text-sm text-gray-800">{captureUrl}</code>
+      <Card className="mt-4 flex items-center gap-2 bg-gray-50 px-3 py-2.5 dark:bg-gray-900/60">
+        <code className="flex-1 overflow-x-auto text-sm text-gray-800 dark:text-gray-200">{captureUrl}</code>
         <CopyButton value={captureUrl} />
-      </div>
+      </Card>
 
       <div className="mt-6">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          icon={<Send size={15} />}
           onClick={() => setShowSendForm((v) => !v)}
-          className="rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700"
         >
           {showSendForm ? 'Hide test webhook form' : 'Send test webhook'}
-        </button>
+        </Button>
 
         {showSendForm && (
-          <form onSubmit={handleSend} className="mt-4 flex flex-col gap-3 rounded-lg border border-gray-200 p-4">
-            <label className="text-sm font-medium text-gray-900">
-              Body (JSON)
-              <textarea
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                rows={5}
-                className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 font-mono text-sm"
-              />
-            </label>
-            <label className="text-sm font-medium text-gray-900">
-              Secret (optional — signs the request if set)
-              <input
-                type="text"
-                value={secret}
-                onChange={(e) => setSecret(e.target.value)}
-                className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm"
-              />
-            </label>
-            {sendError && <p className="text-sm text-red-600">{sendError}</p>}
-            {sendSuccess && <p className="text-sm text-green-600">Sent.</p>}
-            <button
-              type="submit"
-              disabled={sending}
-              className="self-start rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
-            >
-              {sending ? 'Sending…' : 'Send'}
-            </button>
-          </form>
+          <Card className="mt-4 p-5">
+            <form onSubmit={handleSend} className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="send-body">Body (JSON)</Label>
+                <Textarea
+                  id="send-body"
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  rows={5}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="send-secret">Secret (optional — signs the request if set)</Label>
+                <Input id="send-secret" type="text" value={secret} onChange={(e) => setSecret(e.target.value)} />
+              </div>
+              {sendError && <p className="text-sm text-red-600 dark:text-red-400">{sendError}</p>}
+              {sendSuccess && <p className="text-sm text-green-600 dark:text-green-400">Sent.</p>}
+              <Button type="submit" disabled={sending} icon={<Send size={15} />} className="self-start">
+                {sending ? 'Sending…' : 'Send'}
+              </Button>
+            </form>
+          </Card>
         )}
       </div>
 
-      <h2 className="mt-8 text-sm font-medium text-gray-900">Destinations</h2>
-      <p className="mt-1 text-sm text-gray-500">
-        Every captured event is automatically forwarded to each active destination below.
-      </p>
-      {destinations.length === 0 ? (
-        <p className="mt-2 text-sm text-gray-500">No destinations yet.</p>
-      ) : (
-        <ul className="mt-2 divide-y divide-gray-200 rounded-lg border border-gray-200">
-          {destinations.map((d) => (
-            <li key={d.id} className="flex items-center justify-between px-4 py-3">
-              <code className="overflow-x-auto text-sm text-gray-800">{d.target_url}</code>
-              <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700">{d.status}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <form onSubmit={handleCreateDestination} className="mt-4 flex flex-col gap-3 rounded-lg border border-gray-200 p-4">
-        <h3 className="text-sm font-medium text-gray-900">Add destination</h3>
-        <input
-          type="url"
-          required
-          placeholder="https://example.com/webhook-receiver"
-          value={targetUrl}
-          onChange={(e) => setTargetUrl(e.target.value)}
-          className="rounded border border-gray-300 px-3 py-2 text-sm"
-        />
-        <input
-          type="text"
-          placeholder="Secret (optional, min 16 chars — signs forwarded requests)"
-          value={destinationSecret}
-          onChange={(e) => setDestinationSecret(e.target.value)}
-          className="rounded border border-gray-300 px-3 py-2 text-sm"
-        />
-        {destinationError && <p className="text-sm text-red-600">{destinationError}</p>}
-        <button
-          type="submit"
-          disabled={creatingDestination}
-          className="self-start rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
-        >
-          {creatingDestination ? 'Adding…' : 'Add destination'}
-        </button>
-      </form>
+      <div className="mt-8">
+        <h2 className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
+          <Target size={15} />
+          Destinations
+        </h2>
+        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+          Every captured event is automatically forwarded to each active destination below.
+        </p>
 
-      <h2 className="mt-8 text-sm font-medium text-gray-900">Captured events</h2>
-      {events.length === 0 ? (
-        <p className="mt-2 text-sm text-gray-500">No events captured yet.</p>
-      ) : (
-        <ul className="mt-2 divide-y divide-gray-200 rounded-lg border border-gray-200">
-          {events.map((ev) => (
-            <li key={ev.id}>
-              <Link to={`/events/${ev.id}`} className="flex items-center justify-between px-4 py-3 hover:bg-gray-50">
+        {destinations.length === 0 ? (
+          <div className="mt-3">
+            <EmptyState icon={<Target size={28} />} title="No destinations yet" />
+          </div>
+        ) : (
+          <Card className="mt-3 divide-y divide-gray-200 dark:divide-gray-800">
+            {destinations.map((d) => (
+              <div key={d.id} className="flex items-center justify-between px-4 py-3">
+                <code className="overflow-x-auto text-sm text-gray-800 dark:text-gray-200">{d.target_url}</code>
+                <Badge tone={toneForStatus(d.status)}>{d.status}</Badge>
+              </div>
+            ))}
+          </Card>
+        )}
+
+        <Card className="mt-4 p-5">
+          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Add destination</h3>
+          <form onSubmit={handleCreateDestination} className="mt-3 flex flex-col gap-3">
+            <Input
+              type="url"
+              required
+              placeholder="https://example.com/webhook-receiver"
+              value={targetUrl}
+              onChange={(e) => setTargetUrl(e.target.value)}
+            />
+            <Input
+              type="text"
+              placeholder="Secret (optional, min 16 chars — signs forwarded requests)"
+              value={destinationSecret}
+              onChange={(e) => setDestinationSecret(e.target.value)}
+            />
+            {destinationError && <p className="text-sm text-red-600 dark:text-red-400">{destinationError}</p>}
+            <Button type="submit" disabled={creatingDestination} icon={<Plus size={15} />} className="self-start">
+              {creatingDestination ? 'Adding…' : 'Add destination'}
+            </Button>
+          </form>
+        </Card>
+      </div>
+
+      <div className="mt-8">
+        <h2 className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
+          <Radio size={15} />
+          Captured events
+          <span className="ml-1 inline-flex items-center gap-1 text-xs font-normal text-green-600 dark:text-green-400">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-500" />
+            Live
+          </span>
+        </h2>
+        {events.length === 0 ? (
+          <div className="mt-3">
+            <EmptyState icon={<Inbox size={28} />} title="No events captured yet" />
+          </div>
+        ) : (
+          <Card className="mt-3 divide-y divide-gray-200 dark:divide-gray-800">
+            {events.map((ev) => (
+              <Link
+                key={ev.id}
+                to={`/events/${ev.id}`}
+                className="flex items-center justify-between px-4 py-3 first:rounded-t-xl last:rounded-b-xl hover:bg-gray-50 dark:hover:bg-gray-800/60"
+              >
                 <div>
-                  <p className="text-sm font-medium text-gray-900">
+                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
                     {ev.method} · {ev.source_ip}
                   </p>
-                  <p className="text-xs text-gray-500">{new Date(ev.received_at).toLocaleString()}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {new Date(ev.received_at).toLocaleString()}
+                  </p>
                 </div>
               </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+            ))}
+          </Card>
+        )}
+      </div>
     </div>
   );
 }

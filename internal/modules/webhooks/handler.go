@@ -95,6 +95,42 @@ func (h *Handler) ListEndpointEvents(c *gin.Context) {
 	response.OK(c, toEventResponses(events))
 }
 
+// StreamEndpointEvents keeps the connection open and pushes each new Event
+// captured for this endpoint as it happens (text/event-stream). History is
+// not replayed here — the frontend fetches that once via ListEndpointEvents
+// and this stream only adds what arrives after it connects.
+func (h *Handler) StreamEndpointEvents(c *gin.Context) {
+	endpointID, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		response.Fail(c, apperr.NewService("webhooks", apperr.KindValidation, "webhooks.invalid_endpoint_id", "invalid endpoint id", err))
+		return
+	}
+	if _, err := h.svc.GetEndpoint(c.Request.Context(), endpointID); err != nil {
+		response.Fail(c, err)
+		return
+	}
+
+	events, unsubscribe := h.svc.SubscribeEvents(endpointID)
+	defer unsubscribe()
+
+	c.Writer.Header().Set("Content-Type", "text/event-stream")
+	c.Writer.Header().Set("Cache-Control", "no-cache")
+	c.Writer.Header().Set("Connection", "keep-alive")
+
+	c.Stream(func(w io.Writer) bool {
+		select {
+		case <-c.Request.Context().Done():
+			return false
+		case e, ok := <-events:
+			if !ok {
+				return false
+			}
+			c.SSEvent("message", toEventResponse(&e))
+			return true
+		}
+	})
+}
+
 func (h *Handler) CreateDestination(c *gin.Context) {
 	endpointID, err := uuid.Parse(c.Param("id"))
 	if err != nil {

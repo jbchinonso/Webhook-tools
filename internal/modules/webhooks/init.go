@@ -31,6 +31,7 @@ func Init(router *gin.Engine, api *gin.RouterGroup, db *database.DB, log *slog.L
 		webhooksGroup.GET("/endpoints", auth.RequireAuth(issuer), h.ListEndpoints)
 		webhooksGroup.GET("/endpoints/:id", h.GetEndpoint)
 		webhooksGroup.GET("/endpoints/:id/events", h.ListEndpointEvents)
+		webhooksGroup.GET("/endpoints/:id/events/stream", h.StreamEndpointEvents)
 		webhooksGroup.POST("/endpoints/:id/destinations", h.CreateDestination)
 		webhooksGroup.GET("/endpoints/:id/destinations", h.ListDestinations)
 		webhooksGroup.GET("/events/:id", h.GetEvent)

@@ -1,1 +1,9 @@
 @import "tailwindcss";
+
+/* Enables class-based dark mode (toggled via <html class="dark">) instead of
+   Tailwind v4's default prefers-color-scheme-only behavior — see theme.tsx. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+body {
+  @apply bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100;
+}

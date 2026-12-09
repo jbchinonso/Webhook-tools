@@ -1,55 +1,71 @@
+import { Webhook } from 'lucide-react';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth';
+import { ThemeToggle } from './components/ThemeToggle';
+import { Button } from './components/ui/Button';
 import { EndpointDetailPage } from './pages/EndpointDetailPage';
 import { EndpointsPage } from './pages/EndpointsPage';
 import { EventDetailPage } from './pages/EventDetailPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { ThemeProvider } from './theme';
 
 function TopBar() {
   const { user, logout } = useAuth();
   return (
-    <div className="border-b border-gray-200 px-4 py-3">
-      <div className="mx-auto flex max-w-3xl items-center justify-between">
-        <Link to="/" className="text-sm font-medium text-gray-900">
+    <header className="border-b border-gray-200 dark:border-gray-800">
+      <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
+        <Link to="/" className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+          <Webhook size={18} className="text-indigo-600 dark:text-indigo-400" />
           Webhook Dashboard
         </Link>
-        {user ? (
-          <div className="flex items-center gap-3 text-sm text-gray-700">
-            <span>{user.email}</span>
-            <button type="button" onClick={logout} className="text-gray-500 hover:underline">
-              Log out
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center gap-3 text-sm">
-            <Link to="/login" className="text-gray-700 hover:underline">
-              Log in
-            </Link>
-            <Link to="/register" className="text-gray-700 hover:underline">
-              Sign up
-            </Link>
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          {user ? (
+            <div className="flex items-center gap-3 text-sm">
+              <span className="text-gray-600 dark:text-gray-400">{user.email}</span>
+              <Button variant="ghost" onClick={logout} className="px-2 py-1">
+                Log out
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 text-sm">
+              <Link to="/login">
+                <Button variant="ghost" className="px-2 py-1">
+                  Log in
+                </Button>
+              </Link>
+              <Link to="/register">
+                <Button variant="secondary" className="px-3 py-1.5">
+                  Sign up
+                </Button>
+              </Link>
+            </div>
+          )}
+          <ThemeToggle />
+        </div>
       </div>
-    </div>
+    </header>
   );
 }
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <TopBar />
-        <Routes>
-          <Route path="/" element={<EndpointsPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/endpoints/:id" element={<EndpointDetailPage />} />
-          <Route path="/events/:id" element={<EventDetailPage />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <div className="min-h-screen">
+            <TopBar />
+            <Routes>
+              <Route path="/" element={<EndpointsPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/endpoints/:id" element={<EndpointDetailPage />} />
+              <Route path="/events/:id" element={<EventDetailPage />} />
+            </Routes>
+          </div>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }
 

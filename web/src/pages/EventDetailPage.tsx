@@ -1,11 +1,12 @@
+import { ArrowLeft, List, RefreshCw, Repeat, Send } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api/client';
+import { Badge, toneForStatus } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { EmptyState } from '../components/ui/EmptyState';
 import type { DeliveryAttemptResponse, EventResponse } from '../types';
-
-function statusBadgeClass(status: string) {
-  return status === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
-}
 
 export function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -47,77 +48,99 @@ export function EventDetailPage() {
     }
   }
 
-  if (loading) return <div className="mx-auto max-w-3xl px-4 py-10 text-sm text-gray-500">Loading…</div>;
+  if (loading) {
+    return <div className="mx-auto max-w-3xl px-4 py-10 text-sm text-gray-500 dark:text-gray-400">Loading…</div>;
+  }
   if (error || !event) {
-    return <div className="mx-auto max-w-3xl px-4 py-10 text-sm text-red-600">{error ?? 'not found'}</div>;
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-10 text-sm text-red-600 dark:text-red-400">
+        {error ?? 'not found'}
+      </div>
+    );
   }
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
-      <Link to={`/endpoints/${event.endpoint_id}`} className="text-sm text-gray-500 hover:underline">
-        ← Back to endpoint
+      <Link
+        to={`/endpoints/${event.endpoint_id}`}
+        className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100"
+      >
+        <ArrowLeft size={14} />
+        Back to endpoint
       </Link>
 
-      <div className="mt-2 flex items-center justify-between">
+      <div className="mt-3 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">{event.method} event</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">
+            {event.method} event
+          </h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
             {new Date(event.received_at).toLocaleString()} · from {event.source_ip}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleReplay}
-          disabled={replaying}
-          className="rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
-        >
+        <Button variant="secondary" icon={<Repeat size={15} />} onClick={handleReplay} disabled={replaying}>
           {replaying ? 'Replaying…' : 'Replay'}
-        </button>
+        </Button>
       </div>
-      {replayError && <p className="mt-2 text-sm text-red-600">{replayError}</p>}
+      {replayError && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{replayError}</p>}
 
-      <h2 className="mt-6 text-sm font-medium text-gray-900">Headers</h2>
-      <ul className="mt-2 divide-y divide-gray-200 rounded-lg border border-gray-200 text-sm">
-        {Object.entries(event.headers).map(([key, values]) => (
-          <li key={key} className="flex gap-2 px-3 py-2">
-            <span className="font-mono text-gray-500">{key}:</span>
-            <span className="font-mono text-gray-900">{values.join(', ')}</span>
-          </li>
-        ))}
-      </ul>
-
-      <h2 className="mt-6 text-sm font-medium text-gray-900">Body</h2>
-      <pre className="mt-2 overflow-x-auto rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800">
-        {event.body}
-      </pre>
-
-      <div className="mt-6 flex items-center justify-between">
-        <h2 className="text-sm font-medium text-gray-900">Delivery attempts</h2>
-        <button type="button" onClick={loadDeliveries} className="text-sm text-gray-500 hover:underline">
-          Refresh
-        </button>
-      </div>
-      {deliveries.length === 0 ? (
-        <p className="mt-2 text-sm text-gray-500">
-          No delivery attempts yet — either no destinations are configured, or forwarding hasn't finished (retries
-          can take a few seconds).
-        </p>
-      ) : (
-        <ul className="mt-2 divide-y divide-gray-200 rounded-lg border border-gray-200 text-sm">
-          {deliveries.map((d) => (
-            <li key={d.id} className="flex items-center justify-between px-3 py-2">
-              <div>
-                <span className="font-mono text-gray-500">attempt {d.attempt_number}</span>{' '}
-                <span className="text-gray-900">
-                  {d.response_status ? `→ ${d.response_status}` : (d.error ?? '')}
-                </span>
-                <p className="text-xs text-gray-500">{new Date(d.attempted_at).toLocaleString()}</p>
-              </div>
-              <span className={`rounded-full px-2 py-0.5 text-xs ${statusBadgeClass(d.status)}`}>{d.status}</span>
-            </li>
+      <div className="mt-8">
+        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Headers</h2>
+        <Card className="mt-3 divide-y divide-gray-200 text-sm dark:divide-gray-800">
+          {Object.entries(event.headers).map(([key, values]) => (
+            <div key={key} className="flex gap-2 px-4 py-2">
+              <span className="font-mono text-gray-500 dark:text-gray-400">{key}:</span>
+              <span className="font-mono text-gray-900 dark:text-gray-100">{values.join(', ')}</span>
+            </div>
           ))}
-        </ul>
-      )}
+        </Card>
+      </div>
+
+      <div className="mt-8">
+        <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Body</h2>
+        <pre className="mt-3 overflow-x-auto rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-800 dark:border-gray-800 dark:bg-gray-900/60 dark:text-gray-200">
+          {event.body}
+        </pre>
+      </div>
+
+      <div className="mt-8">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 dark:text-gray-100">
+            <Send size={15} />
+            Delivery attempts
+          </h2>
+          <Button variant="ghost" icon={<RefreshCw size={14} />} onClick={loadDeliveries} className="px-2 py-1 text-xs">
+            Refresh
+          </Button>
+        </div>
+
+        {deliveries.length === 0 ? (
+          <div className="mt-3">
+            <EmptyState
+              icon={<List size={28} />}
+              title="No delivery attempts yet"
+              description="Either no destinations are configured, or forwarding hasn't finished — retries can take a few seconds."
+            />
+          </div>
+        ) : (
+          <Card className="mt-3 divide-y divide-gray-200 text-sm dark:divide-gray-800">
+            {deliveries.map((d) => (
+              <div key={d.id} className="flex items-center justify-between px-4 py-3">
+                <div>
+                  <span className="font-mono text-gray-500 dark:text-gray-400">attempt {d.attempt_number}</span>{' '}
+                  <span className="text-gray-900 dark:text-gray-100">
+                    {d.response_status ? `→ ${d.response_status}` : d.error ?? ''}
+                  </span>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    {new Date(d.attempted_at).toLocaleString()}
+                  </p>
+                </div>
+                <Badge tone={toneForStatus(d.status)}>{d.status}</Badge>
+              </div>
+            ))}
+          </Card>
+        )}
+      </div>
     </div>
   );
 }

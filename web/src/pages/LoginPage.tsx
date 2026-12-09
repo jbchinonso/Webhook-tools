@@ -1,6 +1,10 @@
+import { LogIn } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
+import { Button } from '../components/ui/Button';
+import { Card } from '../components/ui/Card';
+import { Input, Label } from '../components/ui/Input';
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -26,37 +30,48 @@ export function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-sm px-4 py-10">
-      <h1 className="text-2xl font-semibold text-gray-900">Log in</h1>
-      <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3">
-        <input
-          type="email"
-          required
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="rounded border border-gray-300 px-3 py-2 text-sm"
-        />
-        <input
-          type="password"
-          required
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="rounded border border-gray-300 px-3 py-2 text-sm"
-        />
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:opacity-50"
-        >
-          {submitting ? 'Logging in…' : 'Log in'}
-        </button>
-      </form>
-      <p className="mt-4 text-sm text-gray-500">
+    <div className="mx-auto max-w-sm px-4 py-16">
+      <div className="flex flex-col items-center gap-2 text-center">
+        <div className="rounded-full bg-indigo-100 p-3 text-indigo-600 dark:bg-indigo-900/40 dark:text-indigo-400">
+          <LogIn size={22} />
+        </div>
+        <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Log in</h1>
+      </div>
+
+      <Card className="mt-6 p-5">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="login-email">Email</Label>
+            <Input
+              id="login-email"
+              type="email"
+              required
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="login-password">Password</Label>
+            <Input
+              id="login-password"
+              type="password"
+              required
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+          {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+          <Button type="submit" disabled={submitting} className="mt-1 w-full">
+            {submitting ? 'Logging in…' : 'Log in'}
+          </Button>
+        </form>
+      </Card>
+
+      <p className="mt-4 text-center text-sm text-gray-500 dark:text-gray-400">
         No account?{' '}
-        <Link to="/register" className="text-gray-900 hover:underline">
+        <Link to="/register" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">
           Sign up
         </Link>
       </p>

@@ -1,12 +1,16 @@
+import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
+import { Button } from './ui/Button';
 
 export function CopyButton({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
 
   return (
-    <button
+    <Button
       type="button"
-      className="rounded border border-gray-300 bg-white px-2 py-1 text-sm text-gray-700 hover:bg-gray-50"
+      variant="secondary"
+      className="px-2.5 py-1.5 text-xs"
+      icon={copied ? <Check size={14} /> : <Copy size={14} />}
       onClick={async () => {
         await navigator.clipboard.writeText(value);
         setCopied(true);
@@ -14,6 +18,6 @@ export function CopyButton({ value }: { value: string }) {
       }}
     >
       {copied ? 'Copied' : 'Copy'}
-    </button>
+    </Button>
   );
 }
